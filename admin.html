@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>GDL Secret Santa · Organizer</title>
+<link rel="icon" href="assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+.hero{padding:48px max(5vw,18px) 70px}
+.hero-in{max-width:820px;margin:0 auto;display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center}
+.hero h1{font-size:clamp(38px,7vw,52px);font-weight:700;margin-top:12px}
+.hero p{margin:0;color:rgba(255,255,255,.82);max-width:46ch}
+.main{max-width:820px;margin:-38px auto 0;padding:0 max(4vw,14px) 48px;display:flex;flex-direction:column;gap:16px;position:relative}
+.step{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:8px;background:var(--blue);color:#fff;font-size:13.5px;font-weight:600;margin-right:8px;transform:rotate(-6deg)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:end}
+.grid2 .mid{padding-bottom:11px;font-weight:600;color:var(--red);white-space:nowrap}
+.check{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--ink-2);margin-top:12px}
+.check input{width:18px;height:18px;accent-color:var(--blue)}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:600px){.grid2{grid-template-columns:minmax(0,1fr)}.grid2 .mid{padding:0;text-align:center}}
+</style>
+</head>
+<body>
+<header class="sky-night hero" id="hero">
+  <div class="frame f1"></div>
+  <div class="hero-in">
+    <div class="logos"><img class="agdl" src="assets/agdl-logo-white.png" alt="Association des Guides du Liban"><span class="sep"></span><img class="group" src="assets/group-logo-white.png" alt="Groupe SSCC Hadath"></div>
+    <h1 class="title2"><span>Secret Santa</span><span class="gdl">GDL</span></h1>
+    <p>Add everyone, set who can't get whom, make the draw, then send each person their own link.</p>
+    <span class="pill p-glass">Organizer page</span>
+  </div>
+</header>
+
+<main class="main">
+  <section class="card">
+    <div class="card-head"><h3><span class="step">1</span>Event</h3></div>
+    <div class="field"><label for="sub">Name shown on everyone's page</label><input class="input" id="sub"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h3><span class="step">2</span>Who is playing</h3><span class="pill p-blue" id="count"></span></div>
+    <div class="field"><label for="names">One name per line</label><textarea class="input" id="names"></textarea></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h3><span class="step">3</span>Rules</h3><span class="small muted">Optional</span></div>
+    <div class="grid2">
+      <div class="field"><label for="ra">Person</label><select class="input" id="ra"></select></div>
+      <span class="mid">can't get</span>
+      <div class="field"><label for="rb">Other person</label><select class="input" id="rb"></select></div>
+    </div>
+    <label class="check"><input type="checkbox" id="both"> And the other way around</label>
+    <button class="btn btn-ghost" id="addr" style="margin-top:14px">Add rule</button>
+    <div class="list" id="rules" style="margin-top:14px"></div>
+  </section>
+
+  <section class="card" id="drawcard">
+    <div class="card-head"><h3><span class="step">4</span>Make the draw</h3></div>
+    <div class="notice n-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg><span>You won't see who got whom. Each link only shows its own person.</span></div>
+    <button class="btn btn-primary btn-block" id="draw" style="margin-top:14px">Make the draw</button>
+    <div class="notice n-red" id="msg" style="margin-top:12px"></div>
+    <div id="out"></div>
+  </section>
+  <p class="small muted" style="text-align:center;margin:8px 0 0">Groupe SSCC Hadath</p>
+</main>
+<script src="santa.js"></script>
+<script>
+{
+  const hero = document.getElementById('hero');
+  makeSnow(hero, 26);
+  makeOrnaments(hero, 'right');
+  const KEY = 'gdl-organizer-v2';
+  const defaults = {
+    sub: 'Christmas Dinner 2026',
+    names: ['Romy Hanna', 'Mia Basset', 'Nay Atwi', 'Caren Karam', 'Maria Sarkis', 'Nour Jreij', 'Mia Nahhas', 'Sasha Bou Malhab', 'Marney Haddad', 'Gaelle Bou Najem', 'Lyne Karam', 'Yasmina Matar', 'Maria Housseiny', 'Sirine Daher', 'Jane Nahhas'].join('\n'),
+    rules: [],
+    links: null
+  };
+  let st = Object.assign({}, defaults);
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) st = Object.assign(st, s); } catch (e) {}
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+  const $ = id => document.getElementById(id);
+  const names = () => [...new Set(st.names.split('\n').map(s => s.trim()).filter(Boolean))];
+  const base = new URL(location.protocol === 'file:' ? 'index.html' : './', location.href).href;
+  const trash = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+
+  $('sub').value = st.sub;
+  $('names').value = st.names;
+  $('sub').addEventListener('input', e => { st.sub = e.target.value; save(); });
+  $('names').addEventListener('input', e => { st.names = e.target.value; save(); renderRules(); });
+
+  function renderRules() {
+    const list = names();
+    $('count').textContent = list.length + ' people';
+    const opts = list.map(n => '<option>' + escapeHtml(n) + '</option>').join('');
+    const a = $('ra').value, b = $('rb').value;
+    $('ra').innerHTML = opts; $('rb').innerHTML = opts;
+    if (list.includes(a)) $('ra').value = a;
+    if (list.includes(b)) $('rb').value = b;
+    $('rules').innerHTML = st.rules.length ? st.rules.map((r, i) =>
+      '<div class="row">' + avatar(r.a) + '<div class="grow"><div class="t1">' + escapeHtml(r.a) + ' can\'t get ' + escapeHtml(r.b) + '</div>' +
+      (list.includes(r.a) && list.includes(r.b) ? '' : '<div class="t2">One of these names is no longer in the list</div>') +
+      '</div><button class="icon-btn" data-i="' + i + '" aria-label="Remove rule">' + trash + '</button></div>').join('')
+      : '<p class="small muted" style="margin:0">No rules yet.</p>';
+    $('rules').querySelectorAll('[data-i]').forEach(btn => btn.addEventListener('click', () => {
+      st.rules.splice(+btn.dataset.i, 1); save(); renderRules();
+    }));
+  }
+
+  $('addr').addEventListener('click', () => {
+    const a = $('ra').value, b = $('rb').value;
+    if (!a || !b || a === b) { $('msg').textContent = 'Pick two different people for the rule.'; return; }
+    $('msg').textContent = '';
+    const add = (x, y) => { if (!st.rules.some(r => r.a === x && r.b === y)) st.rules.push({a: x, b: y}); };
+    add(a, b);
+    if ($('both').checked) add(b, a);
+    save(); renderRules();
+  });
+
+  function draw(list, rules) {
+    const n = list.length, ban = new Set(rules.map(r => r.a + '>' + r.b));
+    const shuffle = arr => { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; };
+    const res = new Array(n).fill(-1), used = new Array(n).fill(false), order = shuffle([...Array(n).keys()]);
+    let steps = 0;
+    const go = p => {
+      if (p === n) return true;
+      if (++steps > 300000) return false;
+      const g = order[p];
+      for (const c of shuffle([...Array(n).keys()])) {
+        if (c === g || used[c] || ban.has(list[g] + '>' + list[c])) continue;
+        used[c] = true; res[g] = c;
+        if (go(p + 1)) return true;
+        used[c] = false;
+      }
+      return false;
+    };
+    return go(0) ? res : null;
+  }
+
+  function renderLinks() {
+    if (!st.links) { $('out').innerHTML = ''; $('draw').textContent = 'Make the draw'; return; }
+    $('draw').textContent = 'Make a new draw';
+    const text = (name, link) => 'Hi ' + name.split(' ')[0] + '! Here is your GDL Secret Santa link (' + (st.sub || 'Christmas') + '). Tap it to see who you are buying a gift for. Keep it secret!\n' + link;
+    $('out').innerHTML =
+      '<div class="notice n-green" style="margin-top:16px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Draw done. Send each person their own link in a private chat, not in the group.</span></div>' +
+      '<div class="list" style="margin-top:14px">' + st.links.map((l, i) =>
+        '<div class="row">' + avatar(l.name) + '<div class="grow t1">' + escapeHtml(l.name) + '</div><div class="acts">' +
+        '<a class="btn btn-wa btn-sm" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(text(l.name, l.link)) + '">WhatsApp</a>' +
+        '<button class="btn btn-ghost btn-sm" data-c="' + i + '">Copy link</button></div></div>').join('') + '</div>' +
+      '<p class="small muted" style="margin:14px 0 0">Don\'t open other people\'s links, or you\'ll see their person. Yours is the one next to your name.</p>';
+    $('out').querySelectorAll('[data-c]').forEach(btn => btn.addEventListener('click', async () => {
+      const link = st.links[+btn.dataset.c].link;
+      try { await navigator.clipboard.writeText(link); btn.textContent = 'Copied'; }
+      catch (e) { window.prompt('Copy this link:', link); }
+      setTimeout(() => { btn.textContent = 'Copy link'; }, 1500);
+    }));
+  }
+
+  $('draw').addEventListener('click', () => {
+    const list = names();
+    if (list.length < 3) { $('msg').textContent = 'You need at least 3 people.'; return; }
+    if (st.links && !confirm('Make a new draw? Everyone gets a new person, so you will have to send all the new links again.')) return;
+    const r = draw(list, st.rules.filter(x => list.includes(x.a) && list.includes(x.b)));
+    if (!r) { $('msg').textContent = 'With these rules no draw is possible. Remove a rule and try again.'; return; }
+    $('msg').textContent = '';
+    st.links = list.map((g, i) => ({name: g, link: base + '#' + santaEncode({g, r: list[r[i]], s: st.sub.trim()})}));
+    save(); renderLinks();
+    $('out').scrollIntoView({behavior: 'smooth', block: 'start'});
+  });
+
+  renderRules();
+  renderLinks();
+}
+</script>
+</body>
+</html>

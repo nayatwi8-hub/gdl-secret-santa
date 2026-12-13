@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#184898">
+<meta name="robots" content="noindex">
+<title>GDL Secret Santa</title>
+<link rel="icon" href="assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+body{background:var(--blue)}
+.sky-night{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;padding:calc(64px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom))}
+.wrap{width:min(440px,100%);display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px}
+.wrap h1{font-size:clamp(40px,11vw,54px);font-weight:700;margin-top:4px}
+.wrap .lead{margin:0;color:rgba(255,255,255,.82);font-size:17.5px;max-width:30ch}
+.stage{width:100%;margin-top:8px;padding:26px 22px 24px;text-align:center;box-shadow:var(--shadow-lg);color:var(--ink)}
+.hello{margin:0;font-weight:600;font-size:19px;color:var(--blue)}
+.gift-zone{position:relative;width:min(240px,66vw);margin:22px auto 0}
+.gift-zone::before{content:"";position:absolute;inset:6% 4% 2%;background:var(--sky-50);border:3px solid var(--sky);border-radius:22px;transform:rotate(-6deg)}
+.gift{position:relative;display:block;width:100%;-webkit-tap-highlight-color:transparent}
+.gift svg{width:100%;height:auto;overflow:visible;display:block}
+.gift .lid{transition:transform .9s cubic-bezier(.3,1.4,.5,1),opacity .9s;transform-origin:120px 70px;transform-box:view-box}
+.gift.open .lid{transform:translate(60px,-70px) rotate(22deg);opacity:0}
+.gift:not(.open){animation:nudge 2.6s ease-in-out infinite}
+@keyframes nudge{0%,78%,100%{transform:none}84%{transform:rotate(-3deg)}90%{transform:rotate(3deg)}96%{transform:rotate(-1deg)}}
+.tap{margin-top:18px;font-size:16px}
+.result{display:none}
+.result.show{display:block;animation:rise .6s ease-out}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+.result .label{font-size:14px;font-weight:600;color:var(--ink-3);text-transform:uppercase;letter-spacing:.08em;margin:8px 0 0}
+.result .name{font-size:clamp(36px,10vw,44px);font-weight:700;line-height:1.08;margin:8px 0 4px;color:var(--blue)}
+.result .name::after{content:"";display:block;width:64px;height:5px;border-radius:5px;margin:12px auto 0;background:linear-gradient(90deg,var(--red) 0 33%,var(--green) 33% 66%,var(--sky) 66%)}
+.result .note{margin:14px 0 0;color:var(--ink-2);font-size:15.5px}
+.foot{margin-top:auto;padding-top:26px;color:rgba(255,255,255,.6);font-size:13.5px}
+.err h2{font-size:23px;font-weight:600;color:var(--blue)}
+.err p{margin:8px 0 0;color:var(--ink-2)}
+</style>
+</head>
+<body>
+<main class="sky-night" id="night">
+  <div class="frame f1"></div><div class="frame f2"></div>
+  <div class="wrap">
+    <div class="logos"><img class="agdl" src="assets/agdl-logo-white.png" alt="Association des Guides du Liban"><span class="sep"></span><img class="group" src="assets/group-logo-white.png" alt="Groupe SSCC Hadath"></div>
+    <h1 class="title2"><span>Secret Santa</span><span class="gdl">GDL</span></h1>
+    <span class="pill p-glass" id="event">Christmas Dinner 2026</span>
+    <p class="lead" id="lead">Your gift is waiting for you.</p>
+
+    <section class="card stage" id="stage">
+      <p class="hello" id="hello">Merry Christmas!</p>
+      <div class="gift-zone">
+        <button class="gift" id="gift" aria-label="Open your gift">
+          <svg viewBox="0 0 240 230" aria-hidden="true">
+            <ellipse cx="120" cy="221" rx="90" ry="7" fill="#10275A" opacity=".1"/>
+            <rect x="34" y="96" width="172" height="120" rx="14" fill="#ED1C24"/>
+            <rect x="34" y="96" width="172" height="14" fill="#7F0814" opacity=".35"/>
+            <rect x="108" y="96" width="24" height="120" fill="#009F50"/>
+            <path d="M71 128l13 11h-7l11 9h-8l12 10H51l12-10h-8l11-9h-7z" fill="#fff"/>
+            <rect x="68" y="158" width="6" height="11" rx="2" fill="#fff"/>
+            <circle cx="170" cy="140" r="4" fill="#fff" opacity=".35"/><circle cx="182" cy="178" r="3" fill="#fff" opacity=".35"/><circle cx="160" cy="194" r="3" fill="#fff" opacity=".35"/><circle cx="58" cy="196" r="3" fill="#fff" opacity=".35"/>
+            <g class="lid">
+              <rect x="22" y="66" width="196" height="38" rx="12" fill="#F2353C"/>
+              <rect x="105" y="66" width="30" height="38" fill="#009F50"/>
+              <circle cx="98" cy="50" r="18" fill="#E5D400"/>
+              <circle cx="142" cy="50" r="18" fill="#E5D400"/>
+              <circle cx="120" cy="34" r="18" fill="#E5D400"/>
+              <circle cx="120" cy="54" r="11" fill="#004C28"/>
+            </g>
+          </svg>
+        </button>
+      </div>
+      <button class="btn btn-soft tap" id="tap">Tap the gift to open it</button>
+      <div class="result" id="result" aria-live="polite">
+        <p class="label">You are the Secret Santa of</p>
+        <div class="name" id="to"></div>
+        <p class="note">Keep it a secret until the gift exchange. You can open this link again any time.</p>
+      </div>
+    </section>
+  </div>
+  <p class="foot">Groupe SSCC Hadath</p>
+</main>
+<script src="santa.js"></script>
+<script>
+{
+  const night = document.getElementById('night');
+  makeSnow(night, 42);
+  makeOrnaments(night, 'both');
+  const data = santaDecode(location.hash.slice(1));
+  const stage = document.getElementById('stage');
+  if (!data || !data.g || !data.r) {
+    document.getElementById('lead').textContent = 'Open the personal link you received on WhatsApp.';
+    stage.classList.add('err');
+    stage.innerHTML = '<h2>This page needs your personal link</h2><p>Tap the link that was sent to you in a private message to see who you are buying a gift for.</p>';
+  } else {
+    if (data.s) document.getElementById('event').textContent = data.s;
+    document.getElementById('hello').textContent = 'Merry Christmas, ' + data.g + '!';
+    document.getElementById('to').textContent = data.r;
+    const gift = document.getElementById('gift'), tap = document.getElementById('tap');
+    const open = () => {
+      if (gift.classList.contains('open')) return;
+      gift.classList.add('open');
+      tap.style.display = 'none';
+      document.getElementById('lead').textContent = 'Here is your person.';
+      setTimeout(() => document.getElementById('result').classList.add('show'), 380);
+    };
+    gift.addEventListener('click', open);
+    tap.addEventListener('click', open);
+  }
+}
+</script>
+</body>
+</html>
